@@ -1,0 +1,112 @@
+import json
+from datetime import datetime
+
+FILE_NAME = "budget_data.json"
+
+def load_data():
+    try:
+        with open(FILE_NAME, "r") as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return []
+
+def save_data(data):
+    with open(FILE_NAME, "w") as f:
+        json.dump(data, f, indent=4)
+
+def add_transaction(data):
+    t_type = input("Enter type (income/expense): ").strip().lower()
+    while t_type not in ("income", "expense"):
+        print("Invalid type. Please enter 'income' or 'expense'.")
+        t_type = input("Enter type (income/expense): ").strip().lower()
+
+    amount_str = input("Enter amount: ").strip()
+    try:
+        amount = float(amount_str)
+        if amount <= 0:
+            raise ValueError
+    except ValueError:
+        print("Invalid amount. Must be a positive number.")
+        return
+
+    category = input("Enter category (e.g., Food, Transport, Salary): ").strip()
+    date_str = input("Enter date (YYYY-MM-DD) or leave blank for today: ").strip()
+    if not date_str:
+        date_str = datetime.now().strftime("%Y-%m-%d")
+    else:
+        try:
+            datetime.strptime(date_str, "%Y-%m-%d")
+        except ValueError:
+            print("Invalid date format. Using today's date.")
+            date_str = datetime.now().strftime("%Y-%m-%d")
+
+    transaction = {
+        "type": t_type,
+        "amount": amount,
+        "category": category,
+        "date": date_str
+    }
+    data.append(transaction)
+    print(f"✅ Added {t_type} of {amount} in category '{category}' on {date_str}")
+
+def view_summary(data):
+    if not data:
+        print("📭 No transactions recorded yet.")
+        return
+
+    month = input("Enter month to view (YYYY-MM) or leave blank for current month: ").strip()
+    if not month:
+        month = datetime.now().strftime("%Y-%m")
+
+    filtered = [t for t in data if t['date'].startswith(month)]
+
+    if not filtered:
+        print(f"📭 No transactions found for {month}.")
+        return
+
+    income_total = sum(t['amount'] for t in filtered if t['type'] == "income")
+    expense_total = sum(t['amount'] for t in filtered if t['type'] == "expense")
+    balance = income_total - expense_total
+
+    print(f"\n📊 Summary for {month}:")
+    print(f"Total Income: {income_total:.2f}")
+    print(f"Total Expenses: {expense_total:.2f}")
+    print(f"Balance: {balance:.2f}\n")
+
+    # Summary by category
+    category_summary = {}
+    for t in filtered:
+        category_summary.setdefault(t['category'], 0)
+        if t['type'] == "income":
+            category_summary[t['category']] += t['amount']
+        else:
+            category_summary[t['category']] -= t['amount']
+
+    print("Category-wise Balance:")
+    for cat, val in category_summary.items():
+        print(f" - {cat}: {val:.2f}")
+
+def main():
+    data = load_data()
+
+    while True:
+        print("\n=== BudgetWise – Personal Budget Tracker ===")
+        print("1 - Add transaction (income/expense)")
+        print("2 - View monthly summary")
+        print("3 - Exit")
+
+        choice = input("Choose an option: ").strip()
+
+        if choice == "1":
+            add_transaction(data)
+            save_data(data)
+        elif choice == "2":
+            view_summary(data)
+        elif choice == "3":
+            print("💸 Keep your finances healthy! Goodbye!")
+            break
+        else:
+            print("❌ Invalid option. Try again.")
+
+if __name__ == "__main__":
+    main()
